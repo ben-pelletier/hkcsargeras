@@ -9,13 +9,13 @@
     document.head.appendChild(gc);
 
     const NAV = [
-        ['index.html', 'Home'],
-        ['history.html', 'History'],
-        ['progression.html', 'Progression'],
-        ['members.html', 'Members'],
-        ['gallery.html', 'Gallery'],
-        ['policies.html', 'Policies'],
-        ['coming-soon.html', 'Guild Tools']
+        ['/', 'Home'],
+        ['/history', 'History'],
+        ['/progression', 'Progression'],
+        ['/members', 'Members'],
+        ['/gallery', 'Gallery'],
+        ['/policies', 'Policies'],
+        ['/coming-soon', 'Guild Tools']
     ];
     const STORE = 'https://arma.gg/collections/hello-kitty-club';
     const APPLY = 'https://docs.google.com/forms/d/e/1FAIpQLSeGvWhN58axBGpihLhEaJ8JaHqRQLBWti2DVzmFm7hB1NTozg/viewform';
@@ -34,21 +34,25 @@
         ['https://www.youtube.com/@hellokittyclub', 'youtube', 'YouTube']
     ];
     const LEGAL = [
-        ['terms.html', 'Terms &amp; Conditions'],
-        ['privacy.html', 'Privacy Policy'],
-        ['cookies.html', 'Cookie Policy'],
-        ['store-policy.html', 'Store Policy'],
-        ['accessibility.html', 'Accessibility'],
-        ['ai-usage.html', 'AI Usage']
+        ['/terms', 'Terms &amp; Conditions'],
+        ['/privacy', 'Privacy Policy'],
+        ['/cookies', 'Cookie Policy'],
+        ['/store-policy', 'Store Policy'],
+        ['/accessibility', 'Accessibility'],
+        ['/ai-usage', 'AI Usage']
     ];
     const CREDITS = 'Art designed by <a href="https://lilena.carrd.co/" target="_blank">LilenaTalem</a> & <a href="https://vgen.co/boredoreo" target="_blank">Salmon</a>.';
     const COPYRIGHT = '2006-2026 by HKC Sargeras. All rights reserved.';
 
-    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    // Show clean addresses (/history instead of /history.html); the server serves both.
+    if (/\.html$/i.test(location.pathname)) {
+        history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/i, '') + location.search + location.hash);
+    }
+    const page = '/' + (location.pathname.split('/').pop() || '').toLowerCase();
 
     function header() {
         return '<nav class="navbar"><div class="nav-container">' +
-            '<div class="brand"><a href="index.html" class="logo-section" title="Home">' +
+            '<div class="brand"><a href="/" class="logo-section" title="Home">' +
             '<img src="images/XalatathKitty.jpg" alt="HKC Logo" class="nav-logo">' +
             '<div class="logo-text"><div class="guild-name">Hello Kitty Club <span class="guild-region">US</span></div></div></a>' +
             '<nav class="quick-links" aria-label="Rankings and tools">' +
