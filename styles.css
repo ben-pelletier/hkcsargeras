@@ -3102,3 +3102,40 @@ html.has-bg-stage body {
 .side-raids {
     margin-top: 24px;
 }
+
+/* ===== Guild History intro: expansion kitties around the Guild Masters table ===== */
+.history-box .kitty-row {
+    gap: 14px;
+    flex-wrap: nowrap;
+}
+
+.history-box .kitty-row .kitty img {
+    height: clamp(70px, 9vw, 135px);
+}
+
+.history-box .kitty-row .gm-table img {
+    height: 170px;
+    border: 2px solid rgba(212, 175, 55, 0.6);
+    border-radius: 6px;
+}
+
+.history-box .kitty-row a:last-child img {
+    border: none;
+    border-radius: 0;
+}
+
+@media (max-width: 900px) {
+    .history-box .kitty-row {
+        flex-wrap: wrap;
+    }
+
+    .history-box .kitty-row .gm-table {
+        order: -1;
+        flex-basis: 100%;
+        text-align: center;
+    }
+
+    .history-box .kitty-row .kitty img {
+        height: 85px;
+    }
+}

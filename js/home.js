@@ -42,3 +42,28 @@ function resetAutoRotate() {
 
 // Auto-rotate every 30 seconds
 autoRotateTimer = setInterval(nextSlide, 30000);
+
+// Progression card: Mythic kills this tier (current raid + side raids).
+// Counts from data/progression.js first, then checks Raider.IO live and keeps whichever is higher.
+(function () {
+    const el = document.getElementById('home-prog');
+    const D = window.HKC_PROGRESSION;
+    if (!el || !D || !D.current) return;
+    const raids = [D.current].concat(D.current.sideRaids || []);
+    const killed = {};
+    raids.forEach(r => { killed[r.rio] = r.bosses.filter(b => b.mythic && b.mythic.killed).length; });
+    const total = raids.reduce((n, r) => n + r.bosses.length, 0);
+    const show = () => { el.textContent = Object.values(killed).reduce((a, b) => a + b, 0) + '/' + total; };
+    show();
+    fetch('https://raider.io/api/v1/guilds/profile?region=us&realm=sargeras&name=' + encodeURIComponent('Hello Kitty Club') + '&fields=raid_progression')
+        .then(r => r.ok ? r.json() : null)
+        .then(j => {
+            if (!j || !j.raid_progression) return;
+            raids.forEach(r => {
+                const p = j.raid_progression[r.rio];
+                if (p && p.mythic_bosses_killed > killed[r.rio]) killed[r.rio] = Math.min(p.mythic_bosses_killed, r.bosses.length);
+            });
+            show();
+        })
+        .catch(() => {});
+})();
