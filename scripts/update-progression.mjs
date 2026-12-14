@@ -4,6 +4,9 @@
 // What it updates (current raid + sideRaids only; history is never touched):
 //   - raid ranks (world / region / realm)
 //   - Mythic kill dates for newly killed bosses
+//   - world rank for a newly killed boss: the raid's world rank on the morning after the kill
+//     (Raider.IO only lists per-boss world ranks for the top ~50 guilds); for the final kill of a
+//     full clear this is exact, and it is filled in even if that kill happened before this run
 //   - region / realm rank for killed bosses (when Raider.IO lists the guild in its top 50 for the realm)
 //   - best % and pull count for bosses still in progress
 //   - Heroic kills
@@ -77,6 +80,11 @@ async function main() {
             console.log(raid.name || raid.raid, 'ranks ->', ranksTxt); changed = true;
         }
 
+        // the last boss of a full Mythic clear: its world rank equals the raid's world rank
+        const killDates = raid.bosses.map(x => x.mythic && x.mythic.killed).filter(Boolean);
+        const lastDay = killDates.length === raid.bosses.length ? killDates.slice().sort().pop() : null;
+        const finalKill = lastDay && killDates.filter(d => d === lastDay).length === 1 ? lastDay : null;
+
         for (const b of raid.bosses) {
             const slug = encBy[norm(b.name)];
             if (!slug) { console.warn('no Raider.IO encounter for', b.name); continue; }
@@ -104,6 +112,8 @@ async function main() {
                 const br = await get(`/api/v1/raiding/boss-rankings?raid=${raid.rio}&boss=${slug}&difficulty=mythic&${g}`);
                 const e = (br.bossRankings || []).find(isHKC);
                 if (e) { mm.region = e.regionRank || mm.region; mm.realm = e.rank || mm.realm; }
+                const newKill = !(m && m.killed);
+                if (rr && rr.world && mm.world === undefined && (newKill || mm.killed === finalKill)) mm.world = rr.world;
             }
             const after = JSON.stringify({ h: heroic, m: mm });
             if (after !== before) {

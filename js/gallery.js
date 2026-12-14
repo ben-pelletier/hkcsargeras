@@ -10,6 +10,7 @@
         });
         if (name === 'videos') document.querySelectorAll('#panel-videos iframe[data-src]').forEach(f => { f.src = f.dataset.src; f.removeAttribute('data-src'); });
         if (push) history.replaceState(null, '', name === 'videos' ? '#videos' : location.pathname);
+        document.querySelector('.gallery-main').classList.toggle('videos-open', name === 'videos');
         document.querySelectorAll('.page-timeline .tl-era[data-tab]').forEach(li => { li.hidden = li.dataset.tab !== name; });
         if (window.hkcTimelineUpdate) window.hkcTimelineUpdate();
     }
