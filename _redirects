@@ -1,0 +1,3 @@
+# Netlify redirects: one rule per line — from, to, status code.
+# Docs: https://docs.netlify.com/routing/redirects/
+/store  https://arma.gg/collections/hello-kitty-club  302
