@@ -24,7 +24,7 @@
 //              noBadge: true hides the Cutting Edge / Ahead of the Curve badge)
 // =====================================================================
 window.HKC_PROGRESSION = {
-    updated: "2026-12-14",
+    updated: "2026-12-15",
     current: {
         season: "Midnight Season 2",
         raid: "The Venomous Abyss",
@@ -55,7 +55,7 @@ window.HKC_PROGRESSION = {
                 name: "The Unbinding of Kith'ix",
                 rio: "the-unbinding-of-kithix",
                 noBadge: true,
-                ranks: { world: 407, region: 90, realm: 8 },
+                ranks: { world: 408, region: 91, realm: 8 },
                 bosses: [
                     { name: "Kith'ix", icon: 3513, heroic: true, mythic: { progress: 2, pulls: 35, nights: 1, minutes: 86 } }
                 ]
