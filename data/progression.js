@@ -24,7 +24,7 @@
 //              noBadge: true hides the Cutting Edge / Ahead of the Curve badge)
 // =====================================================================
 window.HKC_PROGRESSION = {
-    updated: "2026-12-13",
+    updated: "2026-12-14",
     current: {
         season: "Midnight Season 2",
         raid: "The Venomous Abyss",
@@ -32,14 +32,14 @@ window.HKC_PROGRESSION = {
         rioExpansion: 11,
         ranks: { world: 741, region: 222, realm: 11 },
         bosses: [
-            { name: "Nek'zali the Soulcoiler", icon: 3470, heroic: true, mythic: { killed: "2026-08-30", world: 809, region: 228, realm: 11 } },
+            { name: "Nek'zali the Soulcoiler", icon: 3470, heroic: true, mythic: { killed: "2026-08-30", pulls: 2, nights: 1, minutes: 12, world: 809, region: 228, realm: 11 } },
             { name: "Entombed Sentinels", icon: 3445, heroic: true, mythic: { killed: "2026-09-03", pulls: 20, nights: 1, minutes: 88, world: 546, region: 202, realm: 9 } },
             { name: "Vashnik the Malignant", icon: 3455, heroic: true, mythic: { killed: "2026-09-15", pulls: 9, nights: 2, minutes: 30, world: 1259, region: 359, realm: 19 } },
             { name: "The Lost Explorers", icon: 3497, heroic: true, mythic: { killed: "2026-09-02", pulls: 9, nights: 1, minutes: 38, world: 849, region: 235, realm: 11 } },
             { name: "Sszorak", icon: 3420, heroic: true, mythic: { killed: "2026-09-17", pulls: 49, nights: 2, minutes: 110, world: 706, region: 218, realm: 10 } },
             { name: "The Twin Fangs", icon: 3421, heroic: true, mythic: { killed: "2026-09-24", pulls: 56, nights: 3, minutes: 141, world: 598, region: 191, realm: 8 } },
-            { name: "The Coiled Altar", icon: 3429, heroic: true, mythic: { killed: "2026-10-20", pulls: 242, nights: 10, minutes: 855, region: 179, realm: 8 } },
-            { name: "Ula'tek", icon: 3492, heroic: true, mythic: { killed: "2026-11-12", region: 222, realm: 11 } }
+            { name: "The Coiled Altar", icon: 3429, heroic: true, mythic: { killed: "2026-10-20", pulls: 242, nights: 10, minutes: 855, world: 594, region: 179, realm: 8 } },
+            { name: "Ula'tek", icon: 3492, heroic: true, mythic: { killed: "2026-11-12", pulls: 306, nights: 10, minutes: 969, world: 746, region: 222, realm: 11 } }
         ],
         sideRaids: [
             {
@@ -48,16 +48,16 @@ window.HKC_PROGRESSION = {
                 noBadge: true,
                 ranks: { world: 1729, region: 470, realm: 25 },
                 bosses: [
-                    { name: "Nymrissa Wavecaller", icon: 3379, heroic: true, mythic: { killed: "2026-09-16", pulls: 9, world: 1729, region: 470, realm: 25 } }
+                    { name: "Nymrissa Wavecaller", icon: 3379, heroic: true, mythic: { killed: "2026-09-16", pulls: 9, nights: 2, minutes: 40, world: 1729, region: 470, realm: 25 } }
                 ]
             },
             {
                 name: "The Unbinding of Kith'ix",
                 rio: "the-unbinding-of-kithix",
                 noBadge: true,
-                ranks: { world: 405, region: 90, realm: 8 },
+                ranks: { world: 407, region: 90, realm: 8 },
                 bosses: [
-                    { name: "Kith'ix", icon: 3513, heroic: true, mythic: { progress: 2, pulls: 35 } }
+                    { name: "Kith'ix", icon: 3513, heroic: true, mythic: { progress: 2, pulls: 35, nights: 1, minutes: 86 } }
                 ]
             }
         ]
