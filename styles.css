@@ -3119,9 +3119,9 @@ html.has-bg-stage body {
     border-radius: 6px;
 }
 
-.history-box .kitty-row a:last-child img {
-    border: none;
-    border-radius: 0;
+.history-box .kitty-row > span {
+    flex: 0 0 auto;
+    display: block;
 }
 
 @media (max-width: 900px) {
