@@ -16,13 +16,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Pull latest progression from Raider.IO
+      - name: Pull latest progression from Raider.IO and Warcraft Logs
         run: node scripts/update-progression.mjs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
       - name: Commit changes
         run: |
           if git diff --quiet; then echo "No changes"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git add data/progression.js
-          git commit -m "Update raid progression from Raider.IO"
+          git commit -m "Update raid progression"
           git push

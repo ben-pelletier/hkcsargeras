@@ -1,16 +1,17 @@
-// Updates the current season in data/progression.js from Raider.IO.
+// Updates the current season in data/progression.js from Raider.IO and Warcraft Logs.
 // Run by .github/workflows/update-progression.yml (daily), or locally: node scripts/update-progression.mjs
+// Warcraft Logs needs an API client: set WCL_CLIENT_ID and WCL_CLIENT_SECRET (GitHub repo secrets);
+// without them that part is skipped and everything else still updates.
 //
 // What it updates (current raid + sideRaids only; history is never touched):
 //   - raid ranks (world / region / realm)
 //   - Mythic kill dates for newly killed bosses
-//   - world rank for a newly killed boss: the raid's world rank on the morning after the kill
-//     (Raider.IO only lists per-boss world ranks for the top ~50 guilds); for the final kill of a
-//     full clear this is exact, and it is filled in even if that kill happened before this run
-//   - region / realm rank for killed bosses (when Raider.IO lists the guild in its top 50 for the realm)
-//   - best % and pull count for bosses still in progress
+//   - world / region / realm rank for every killed boss (Raider.IO guild boss rankings)
+//   - best % for bosses still in progress
 //   - Heroic kills
-// Pull counts, nights and time for killed bosses are left as they are; a new kill starts with none.
+//   - from Warcraft Logs: progression pulls (up to and including the first kill), raid nights and time in
+//     combat. Bosses in progress are refreshed every run; killed bosses only get the numbers they are missing,
+//     so a number typed in by hand is kept (delete it to have it filled from the logs).
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -45,6 +46,69 @@ function fmtObj(o) {
 }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// ---- Warcraft Logs: Mythic progression pulls per boss ----
+async function wclPulls(bossNames, since) {
+    const id = process.env.WCL_CLIENT_ID, secret = process.env.WCL_CLIENT_SECRET;
+    if (!id || !secret) { console.log('Warcraft Logs: no WCL_CLIENT_ID / WCL_CLIENT_SECRET, skipping pulls.'); return null; }
+    const tr = await fetch('https://www.warcraftlogs.com/oauth/token', {
+        method: 'POST',
+        headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=client_credentials'
+    });
+    if (!tr.ok) throw new Error('Warcraft Logs token ' + tr.status + ' (check the WCL_CLIENT_ID / WCL_CLIENT_SECRET secrets)');
+    const token = (await tr.json()).access_token;
+    const gql = async (query, variables) => {
+        const r = await fetch('https://www.warcraftlogs.com/api/v2/client', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query, variables })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.errors) throw new Error('Warcraft Logs: ' + (j.errors ? j.errors.map(e => e.message).join('; ') : r.status));
+        return j.data;
+    };
+    const gd = await gql('query($n:String!,$s:String!,$r:String!){guildData{guild(name:$n,serverSlug:$s,serverRegion:$r){id}}}',
+        { n: GUILD.name, s: GUILD.realm, r: GUILD.region });
+    const gid = gd.guildData.guild && gd.guildData.guild.id;
+    if (!gid) throw new Error('Warcraft Logs has no guild ' + GUILD.name);
+    // every report since the season started (no zone filter: some raid nights are logged under other zones)
+    const reports = [];
+    for (let page = 1; page < 20; page++) {
+        const d = await gql('query($g:Int!,$s:Float,$p:Int){reportData{reports(guildID:$g,startTime:$s,limit:100,page:$p){data{code} has_more_pages}}}', { g: gid, s: since, p: page });
+        reports.push(...d.reportData.reports.data);
+        if (!d.reportData.reports.has_more_pages) break;
+    }
+    const want = bossNames.map(n => [n, norm(n)]);
+    const match = name => { const k = norm(name); const w = want.find(([, x]) => x === k) || want.find(([, x]) => x.startsWith(k) || k.startsWith(x)); return w && w[0]; };
+    const pulls = [];
+    for (const r of reports) {
+        let d;
+        try { d = await gql('query($c:String!){reportData{report(code:$c){startTime fights(killType:Encounters){name difficulty kill startTime endTime fightPercentage}}}}', { c: r.code }); }
+        catch (e) { console.warn('  skipped report', r.code, e.message); continue; }
+        const rep = d.reportData.report;
+        for (const f of rep.fights || []) {
+            const boss = f.difficulty === 5 && match(f.name);
+            if (boss) pulls.push({ boss, start: rep.startTime + f.startTime, ms: f.endTime - f.startTime, kill: !!f.kill, pct: f.fightPercentage });
+        }
+    }
+    pulls.sort((a, b) => a.start - b.start);
+    const out = {};
+    for (const [name] of want) {
+        const list = [];
+        for (const p of pulls.filter(x => x.boss === name)) {
+            if (list.some(x => Math.abs(x.start - p.start) < 15000)) continue; // same pull logged by two people
+            list.push(p);
+            if (p.kill) break; // progression = up to and including the first kill
+        }
+        if (!list.length) continue;
+        const nights = new Set(list.map(p => day(p.start))).size;
+        const pcts = list.filter(p => !p.kill && typeof p.pct === 'number').map(p => p.pct);
+        out[name] = { pulls: list.length, nights, minutes: Math.round(list.reduce((a, p) => a + p.ms, 0) / 60000),
+            killed: list[list.length - 1].kill, best: pcts.length ? Math.round(Math.min(...pcts) * 10) / 10 : undefined };
+    }
+    console.log('Warcraft Logs:', reports.length, 'reports,', Object.keys(out).length, 'bosses with Mythic pulls');
+    return out;
+}
+
 async function main() {
     let text = fs.readFileSync(FILE, 'utf8');
     const sandbox = { window: {} };
@@ -59,6 +123,13 @@ async function main() {
     let details = null;
     try { details = (await get(`/api/guilds/details?${g}&guild=${gname}`)).guildDetails; } catch (e) { console.warn('details unavailable:', e.message); }
 
+    // Warcraft Logs pulls for every boss this season (reports from 6 weeks before the first Mythic kill, or the last 120 days)
+    let wcl = null;
+    const allBosses = raids.flatMap(r => r.obj.bosses);
+    const firstKill = allBosses.map(b => b.mythic && b.mythic.killed).filter(Boolean).sort()[0];
+    const since = firstKill ? new Date(firstKill + 'T00:00:00Z').getTime() - 42 * 864e5 : Date.now() - 120 * 864e5;
+    try { wcl = await wclPulls(allBosses.map(b => b.name), since); } catch (e) { console.warn('Warcraft Logs unavailable:', e.message); }
+
     let changed = false;
     const head = text.slice(0, text.indexOf('history: ['));
     let newHead = head;
@@ -69,6 +140,12 @@ async function main() {
         const encBy = Object.fromEntries(sr.encounters.map(e => [norm(e.name), e.slug]));
         const prog = details && details.raidProgress && details.raidProgress.find(r => r.raid === raid.rio);
         const att = details && details.raidAttempt && details.raidAttempt.find(r => r.raid === raid.rio);
+        // world / region / realm rank of each boss kill (the endpoint the Raider.IO guild page uses)
+        let bossRanks = {};
+        try {
+            const j = await get(`/api/guilds/raid-rankings?raid=${raid.rio}&difficulty=mythic&${g}&guild=${gname}`);
+            for (const x of (j && j.bossRankings) || []) if (x.boss && x.ranks) bossRanks[x.boss] = rank3(x.ranks);
+        } catch (e) { console.warn('boss ranks unavailable for', raid.rio + ':', e.message); }
         const heroicDone = new Set(((prog && prog.encountersDefeated && prog.encountersDefeated.heroic) || []).map(e => e.slug));
 
         // raid ranks
@@ -96,24 +173,34 @@ async function main() {
             if (!(m && m.killed)) {
                 const k = await get(`/api/v1/guilds/boss-kill?${g}&guild=${gname}&raid=${raid.rio}&boss=${slug}&difficulty=mythic`);
                 if (k && k.kill && k.kill.defeatedAt) {
-                    // pull counts from before the kill would be out of date, so they are dropped (add them from Warcraft Logs if wanted)
-                    mm = { killed: day(k.kill.defeatedAt) };
+                    mm = { killed: day(k.kill.defeatedAt) }; // pulls/nights/time are filled from Warcraft Logs below
                 } else {
                     const a = att && att.encounters && (att.encounters.mythic || []).find(e => e.slug === slug);
                     if (a && a.pullCount) {
                         const best = Math.round(a.bestPercent * 10) / 10;
                         mm = m ? { ...m } : {};
                         if (typeof mm.progress !== 'number' || best < mm.progress) mm.progress = best;
-                        if (!mm.pulls) mm.pulls = a.pullCount; // Raider.IO undercounts pulls, so never overwrite logged ones
+                        if (!mm.pulls && !(wcl && wcl[b.name])) mm.pulls = a.pullCount; // only when there are no logs
                     }
                 }
             }
-            if (mm && mm.killed) {
+            if (mm && mm.killed && bossRanks[slug]) {
+                const r = bossRanks[slug];
+                for (const k of ['world', 'region', 'realm']) if (r[k]) mm[k] = r[k];
+            } else if (mm && mm.killed) {
                 const br = await get(`/api/v1/raiding/boss-rankings?raid=${raid.rio}&boss=${slug}&difficulty=mythic&${g}`);
                 const e = (br.bossRankings || []).find(isHKC);
                 if (e) { mm.region = e.regionRank || mm.region; mm.realm = e.rank || mm.realm; }
                 const newKill = !(m && m.killed);
                 if (rr && rr.world && mm.world === undefined && (newKill || mm.killed === finalKill)) mm.world = rr.world;
+            }
+            const w = wcl && wcl[b.name];
+            if (w && mm && mm.killed) {
+                for (const k of ['pulls', 'nights', 'minutes']) if (!mm[k] && w.killed) mm[k] = w[k];
+            } else if (w && !w.killed) {
+                mm = mm ? { ...mm } : {};
+                for (const k of ['pulls', 'nights', 'minutes']) mm[k] = Math.max(mm[k] || 0, w[k]); // never lower (a night may be unlogged)
+                if (typeof w.best === 'number' && (typeof mm.progress !== 'number' || w.best < mm.progress)) mm.progress = w.best;
             }
             const after = JSON.stringify({ h: heroic, m: mm });
             if (after !== before) {

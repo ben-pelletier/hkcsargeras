@@ -30,7 +30,7 @@ Website for the Hello Kitty Club World of Warcraft guild, hosted on GitHub Pages
 
 All boss kills, pulls and ranks live in `data/progression.js`. Edit the numbers there (instructions are at the top of the file) and the Progression page updates itself.
 
-The current raid updates itself once a day from Raider.IO (`.github/workflows/update-progression.yml` runs `scripts/update-progression.mjs`). It fills in new Mythic kills, ranks and Heroic kills. To run it on demand: GitHub → Actions → Update raid progression → Run workflow. When a new season starts, move the current raid into `history` and set `rio` / `rioExpansion` for the new raid.
+The current raid updates itself once a day (`.github/workflows/update-progression.yml` runs `scripts/update-progression.mjs`). From Raider.IO it fills in new Mythic kills, Heroic kills and the World / Region / Realm rank of every boss; from Warcraft Logs it fills in progression pulls, raid nights and time in combat. Warcraft Logs needs two repository secrets, `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` (an API client from https://www.warcraftlogs.com/api/clients). Numbers typed in by hand for a killed boss are kept; delete one to have it filled from the logs. To run it on demand: GitHub → Actions → Update raid progression → Run workflow. When a new season starts, move the current raid into `history` and set `rio` / `rioExpansion` for the new raid.
 
 ## Updating the site
 
