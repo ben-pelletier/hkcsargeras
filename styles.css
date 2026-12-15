@@ -3152,3 +3152,13 @@ html.has-bg-stage body {
 .videos-open .video-grid {
     grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
 }
+
+/* ===== Policies: Save as PDF ===== */
+.policy-download {
+    text-align: center;
+    margin: 0 0 30px;
+}
+
+.policy-download .btn {
+    margin-top: 0;
+}

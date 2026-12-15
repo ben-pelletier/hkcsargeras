@@ -1,13 +1,6 @@
 // Shared site header and footer.
 // Edit the lists below to change the menu, quick links, social links or legal links on every page.
 (function () {
-    // Anonymous, cookie-free visit counting (dashboard: https://hkcsargeras.goatcounter.com)
-    const gc = document.createElement('script');
-    gc.async = true;
-    gc.src = 'https://gc.zgo.at/count.js';
-    gc.setAttribute('data-goatcounter', 'https://hkcsargeras.goatcounter.com/count');
-    document.head.appendChild(gc);
-
     const NAV = [
         ['/', 'Home'],
         ['/history', 'History'],
@@ -15,7 +8,7 @@
         ['/members', 'Members'],
         ['/gallery', 'Gallery'],
         ['/policies', 'Policies'],
-        ['/coming-soon', 'Guild Tools']
+        // ['/coming-soon', 'Guild Tools'] // hidden for now: delete the // at the start of this line to bring it back
     ];
     const STORE = 'https://arma.gg/collections/hello-kitty-club';
     const APPLY = 'https://docs.google.com/forms/d/e/1FAIpQLSeGvWhN58axBGpihLhEaJ8JaHqRQLBWti2DVzmFm7hB1NTozg/viewform';
