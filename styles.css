@@ -3162,3 +3162,8 @@ html.has-bg-stage body {
 .policy-download .btn {
     margin-top: 0;
 }
+
+/* ===== Nav: a little more space between links on wide screens ===== */
+@media (min-width: 1366px) {
+    .nav-menu { gap: 2rem; }
+}
