@@ -1,6 +1,6 @@
 # Hello Kitty Club — Sargeras US
 
-Website for the Hello Kitty Club World of Warcraft guild, hosted on GitHub Pages.
+Website for the Hello Kitty Club World of Warcraft guild, live at https://www.hkcsargeras.com. The code lives on GitHub (ben-pelletier/hkcsargeras) and the site is served from its own server.
 
 ## Pages
 
@@ -42,4 +42,4 @@ git commit -m "Describe the change"
 git push
 ```
 
-GitHub Pages republishes automatically about a minute after each push.
+The live site updates from the repository after each push. Pull first if the daily progression update has committed since your last push: `git pull --rebase`.
