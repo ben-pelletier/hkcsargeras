@@ -3,7 +3,7 @@
 // Warcraft Logs needs an API client: set WCL_CLIENT_ID and WCL_CLIENT_SECRET (GitHub repo secrets);
 // without them that part is skipped and everything else still updates.
 //
-// What it updates (current raid + sideRaids only; history is never touched):
+// What it updates (current raid + sideRaids; in past seasons it only fills in missing pulls, see the end):
 //   - raid ranks (world / region / realm)
 //   - Mythic kill dates for newly killed bosses
 //   - world / region / realm rank for every killed boss (Raider.IO guild boss rankings)
@@ -47,7 +47,7 @@ function fmtObj(o) {
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // ---- Warcraft Logs: Mythic progression pulls per boss ----
-async function wclPulls(bossNames, since) {
+async function wclPulls(bossNames, since, until) {
     const id = process.env.WCL_CLIENT_ID, secret = process.env.WCL_CLIENT_SECRET;
     if (!id || !secret) { console.log('Warcraft Logs: no WCL_CLIENT_ID / WCL_CLIENT_SECRET, skipping pulls.'); return null; }
     const tr = await fetch('https://www.warcraftlogs.com/oauth/token', {
@@ -73,7 +73,7 @@ async function wclPulls(bossNames, since) {
     // every report since the season started (no zone filter: some raid nights are logged under other zones)
     const reports = [];
     for (let page = 1; page < 20; page++) {
-        const d = await gql('query($g:Int!,$s:Float,$p:Int){reportData{reports(guildID:$g,startTime:$s,limit:100,page:$p){data{code} has_more_pages}}}', { g: gid, s: since, p: page });
+        const d = await gql('query($g:Int!,$s:Float,$e:Float,$p:Int){reportData{reports(guildID:$g,startTime:$s,endTime:$e,limit:100,page:$p){data{code} has_more_pages}}}', { g: gid, s: since, e: until || Date.now(), p: page });
         reports.push(...d.reportData.reports.data);
         if (!d.reportData.reports.has_more_pages) break;
     }
@@ -212,10 +212,33 @@ async function main() {
         }
     }
 
+    // Past seasons: a boss killed in the last year with no pulls / nights / time gets them from Warcraft Logs,
+    // searching only the logs around that raid's kills. Numbers already there are never changed.
+    let tail = text.slice(head.length);
+    const yearAgo = new Date(Date.now() - 365 * 864e5).toLocaleDateString('en-CA', { timeZone: TZ });
+    const gaps = D.history.flatMap(s => (s.raids || []).flatMap(r => r.bosses))
+        .filter(b => b.mythic && b.mythic.killed && b.mythic.killed >= yearAgo && !b.mythic.pulls);
+    if (gaps.length) {
+        const kills = gaps.map(b => b.mythic.killed).sort();
+        const from = new Date(kills[0] + 'T00:00:00Z').getTime() - 42 * 864e5;
+        const to = new Date(kills[kills.length - 1] + 'T00:00:00Z').getTime() + 2 * 864e5;
+        let w = null;
+        try { w = await wclPulls(gaps.map(b => b.name), from, to); } catch (e) { console.warn('Warcraft Logs unavailable for past seasons:', e.message); }
+        for (const b of gaps) {
+            const x = w && w[b.name];
+            if (!x || !x.killed) { console.log(b.name, '(past season): no logged Mythic kill found'); continue; }
+            const mm = { ...b.mythic, pulls: x.pulls, nights: x.nights, minutes: x.minutes };
+            const re = new RegExp('(\\{ name: "' + esc(b.name) + '", icon: \\d+, heroic: (?:true|false), mythic: )\\{[^}]*\\}');
+            if (!re.test(tail)) { console.warn('could not find line for', b.name); continue; }
+            tail = tail.replace(re, (x0, a) => a + fmtObj(mm));
+            console.log(b.name, '(past season) ->', fmtObj(mm)); changed = true;
+        }
+    }
+
     if (!changed) { console.log('No changes.'); return; }
     const today = new Date().toLocaleDateString('en-CA', { timeZone: TZ });
     newHead = newHead.replace(/updated: "\d{4}-\d{2}-\d{2}"/, 'updated: "' + today + '"');
-    text = newHead + text.slice(head.length);
+    text = newHead + tail;
     vm.runInNewContext(text, { window: {} }); // sanity check: still valid JS
     fs.writeFileSync(FILE, text);
     console.log('data/progression.js updated.');
