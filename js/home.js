@@ -43,13 +43,13 @@ function resetAutoRotate() {
 // Auto-rotate every 30 seconds
 autoRotateTimer = setInterval(nextSlide, 30000);
 
-// Progression card: Mythic kills this tier (current raid + side raids).
+// Progression card: Mythic kills in the current main raid (side raids are not counted).
 // Counts from data/progression.js first, then checks Raider.IO live and keeps whichever is higher.
 (function () {
     const el = document.getElementById('home-prog');
     const D = window.HKC_PROGRESSION;
     if (!el || !D || !D.current) return;
-    const raids = [D.current].concat(D.current.sideRaids || []);
+    const raids = [D.current];
     const killed = {};
     raids.forEach(r => { killed[r.rio] = r.bosses.filter(b => b.mythic && b.mythic.killed).length; });
     const total = raids.reduce((n, r) => n + r.bosses.length, 0);
